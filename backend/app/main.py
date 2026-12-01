@@ -1,10 +1,18 @@
 """FastAPI application factory and entry point."""
 
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.logging import setup_logging, logger
+
+# Configure logging on startup
+setup_logging()
 
 
 def create_app() -> FastAPI:
@@ -31,6 +39,26 @@ def create_app() -> FastAPI:
     def health_check():
         """Health check endpoint."""
         return {"status": "healthy"}
+
+    # --- Centralized exception handling ---
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error_handler(request: Request, exc: IntegrityError):
+        """Handle database integrity errors (e.g. unique constraint violations)."""
+        logger.error(f"Database integrity error: {exc}")
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Database constraint violation", "error": str(exc.orig)[:200]},
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        """Handle any unhandled exceptions with a consistent 500 response."""
+        logger.exception(f"Unhandled error: {exc}")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error"},
+        )
 
     return app
 
