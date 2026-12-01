@@ -9,7 +9,7 @@ from app.core.dependencies import get_db, require_admin
 from app.models.booking import Booking, BookingStatus
 from app.models.user import User
 from app.schemas.booking import BookingResponse, BookingUpdate, BookingListResponse
-from app.schemas.user import UserResponse, UserUpdate
+from app.schemas.user import UserResponse, UserListResponse, UserUpdate
 
 router = APIRouter()
 
@@ -79,7 +79,7 @@ def admin_update_booking_status(
     return booking
 
 
-@router.get("/users", response_model=list[UserResponse])
+@router.get("/users", response_model=UserListResponse)
 def admin_list_users(
     db: Session = Depends(get_db),
     admin_user = Depends(require_admin),
@@ -90,4 +90,11 @@ def admin_list_users(
     query = db.query(User)
     total = query.count()
     users = query.offset((page - 1) * page_size).limit(page_size).all()
-    return users
+    pages = (total + page_size - 1) // page_size if total > 0 else 0
+    return UserListResponse(
+        items=users,
+        total=total,
+        page=page,
+        page_size=page_size,
+        pages=pages,
+    )

@@ -38,3 +38,13 @@ class UserResponse(UserBase):
     role: str
     created_at: datetime
     updated_at: datetime
+
+
+class UserListResponse(BaseModel):
+    """Paginated list of users."""
+
+    items: list[UserResponse]
+    total: int
+    page: int
+    page_size: int
+    pages: int

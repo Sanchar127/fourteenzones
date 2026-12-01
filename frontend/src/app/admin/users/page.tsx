@@ -5,6 +5,14 @@ import { api } from "@/lib/api";
 import { LoadingState, EmptyState, ErrorMessage } from "@/components/Feedback";
 import type { User } from "@/types";
 
+interface UserListResponse {
+  items: User[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -13,8 +21,8 @@ export default function AdminUsersPage() {
   useEffect(() => {
     async function fetchUsers() {
       try {
-        const res = await api.get<User[]>("/admin/users/");
-        setUsers(res.data);
+        const res = await api.get<UserListResponse>("/admin/users/");
+        setUsers(res.data.items);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Failed to load users";
         setError(message);

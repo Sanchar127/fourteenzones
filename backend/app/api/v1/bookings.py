@@ -1,16 +1,14 @@
 """Booking management API endpoints."""
 
-from typing import List, Optional
+from typing import Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db, get_current_user, require_admin, require_customer
+from app.core.dependencies import get_db, get_current_user, require_customer
 from app.models.booking import Booking, BookingStatus
 from app.models.service import Service
-from app.models.user import User
-from app.schemas.booking import BookingCreate, BookingResponse, BookingUpdate, BookingListResponse
-from app.core.security import hash_password
+from app.schemas.booking import BookingCreate, BookingResponse, BookingListResponse
 
 router = APIRouter()
 
@@ -26,17 +24,22 @@ def create_booking(
     The total_price is copied from the service price at booking time.
     user_id is derived from the authenticated user, not the client.
     """
-    service = db.query(Service).filter(Service.id == booking_in.service_id).first()
+    service = (
+        db.query(Service)
+        .filter(Service.id == booking_in.service_id)
+        .with_for_update()
+        .first()
+    )
     if not service:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
     if not service.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Service is not active")
 
-    # Check for duplicate active booking for the same user/service/date slot
+    # Check for duplicate active booking for the same service/date slot (global).
+    # An exact service/date/time slot can have only one active booking.
     existing = (
         db.query(Booking)
         .filter(
-            Booking.user_id == current_user.id,
             Booking.service_id == service.id,
             Booking.booking_date == booking_in.booking_date,
             Booking.status.in_([BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS]),

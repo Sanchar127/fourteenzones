@@ -145,7 +145,8 @@ class TestAdminListUsers:
         response = client.get("/api/v1/admin/users", headers=admin_headers)
         assert response.status_code == 200
         data = response.json()
-        assert len(data) >= 2
+        assert "items" in data
+        assert len(data["items"]) >= 2
 
     def test_customer_cannot_list_users(self, client, customer_headers):
         """Customers cannot list users."""

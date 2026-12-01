@@ -299,3 +299,43 @@ class TestDuplicateBooking:
             headers=customer_headers,
         )
         assert response.status_code == 409
+
+    def test_duplicate_booking_different_user_conflict(
+        self, client, customer_headers, test_customer, test_service, db_session
+    ):
+        """Different user cannot book the same active slot (global slot lock)."""
+        from app.models.booking import Booking
+        from app.models.user import User, UserRole
+        from uuid import uuid4
+
+        booking_date = datetime.now(timezone.utc) + timedelta(days=2)
+        # Another user already has an active booking for this slot
+        other_user = User(
+            id=uuid4(),
+            name="Other User",
+            email=f"other{uuid4()}@test.com",
+            hashed_password="x",
+            role=UserRole.CUSTOMER,
+            is_active=True,
+        )
+        existing = Booking(
+            id=uuid4(),
+            user_id=other_user.id,
+            service_id=test_service.id,
+            booking_date=booking_date,
+            total_price=test_service.price,
+            status=BookingStatus.CONFIRMED,
+        )
+        db_session.add(other_user)
+        db_session.add(existing)
+        db_session.commit()
+
+        response = client.post(
+            "/api/v1/bookings/",
+            json={
+                "service_id": str(test_service.id),
+                "booking_date": booking_date.isoformat(),
+            },
+            headers=customer_headers,
+        )
+        assert response.status_code == 409
