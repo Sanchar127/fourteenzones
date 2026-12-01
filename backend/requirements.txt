@@ -1,0 +1,11 @@
+# SQLAlchemy 2.x (modern typed ORM)
+SQLAlchemy>=2.0.29,<2.1.0
+
+# PostgreSQL driver (psycopg v3)
+psycopg[binary]>=3.1.18,<4.0.0
+
+# Environment variable loading
+python-dotenv>=1.0.0,<2.0.0
+
+# Database migrations (Alembic)
+alembic>=1.13.1,<2.0.0
