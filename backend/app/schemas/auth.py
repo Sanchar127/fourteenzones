@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.models.user import UserRole
+
 
 # --- User schemas ---
 
@@ -67,3 +69,12 @@ class UserLogin(BaseModel):
 
     email: EmailStr
     password: str
+
+
+# --- Setup schemas ---
+
+
+class FirstUserCreate(UserCreate):
+    """Schema for creating the first user (admin) during initial setup."""
+
+    role: UserRole = UserRole.ADMIN

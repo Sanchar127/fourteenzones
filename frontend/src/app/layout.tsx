@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { AuthProvider } from "@/context/AuthContext";
+import { SetupGuard } from "@/components/SetupGuard";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -29,10 +30,12 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <AuthProvider>
-          <Navbar />
-          <main className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-            {children}
-          </main>
+          <SetupGuard>
+            <Navbar />
+            <main className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+              {children}
+            </main>
+          </SetupGuard>
         </AuthProvider>
       </body>
     </html>

@@ -1,4 +1,4 @@
-"""Authentication API endpoints: register, login, profile."""
+"""Authentication API endpoints: register, login, profile, setup."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -65,3 +65,49 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 def get_profile(current_user: User = Depends(get_current_user)):
     """Get the current authenticated user's profile."""
     return current_user
+
+
+@router.get("/setup-status", response_model=dict)
+def setup_status(db: Session = Depends(get_db)):
+    """Check if initial setup is needed (no users exist).
+
+    Returns whether the server needs an initial admin user to be created.
+    """
+    user_count = db.query(User).count()
+    return {"setup_needed": user_count == 0}
+
+
+class FirstUserCreate(UserCreate):
+    """Schema for creating the first user (admin) during setup."""
+
+    role: UserRole = UserRole.ADMIN
+
+
+@router.post("/setup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def setup_first_user(user_in: FirstUserCreate, db: Session = Depends(get_db)):
+    """Create the first user account during initial setup.
+
+    This endpoint only works when no users exist in the database.
+    Once a user exists, public registration is disabled for ADMIN roles
+    and only CUSTOMER accounts can be created via /auth/register.
+    """
+    user_count = db.query(User).count()
+    if user_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Initial setup has already been completed",
+        )
+
+    # The first user is always an ADMIN
+    hashed = hash_password(user_in.password)
+    user = User(
+        name=user_in.name,
+        email=user_in.email,
+        hashed_password=hashed,
+        role=UserRole.ADMIN,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
