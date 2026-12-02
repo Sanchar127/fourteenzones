@@ -9,9 +9,7 @@ RUN npm ci
 # Copy application code
 COPY frontend/ .
 
-# Build the application
-RUN npm run build
-
 EXPOSE 3000
 
-CMD ["npm", "start"]
+# Development server with hot reload
+CMD ["npm", "run", "dev"]
