@@ -20,7 +20,7 @@ from app.schemas.rbac import (
     UserRoleAssign,
     UserRoleResponse,
 )
-from app.schemas.user import UserResponse, UserUpdate
+from app.schemas.user import UserResponse, UserListResponse, UserUpdate
 from app.services.rbac_service import RBACService
 
 router = APIRouter()
@@ -107,7 +107,7 @@ def admin_update_booking_status(
 
 @router.get(
     "/users",
-    response_model=List[UserResponse],
+    response_model=UserListResponse,
     tags=["admin"],
     dependencies=[Depends(require_permission("users:read"))],
 )
@@ -121,8 +121,16 @@ def admin_list_users(
     Requires users:read permission.
     """
     query = db.query(User)
+    total = query.count()
     users = query.offset((page - 1) * page_size).limit(page_size).all()
-    return users
+    pages = (total + page_size - 1) // page_size if total > 0 else 0
+    return UserListResponse(
+        items=users,
+        total=total,
+        page=page,
+        page_size=page_size,
+        pages=pages,
+    )
 
 
 # --- Role management endpoints ---
