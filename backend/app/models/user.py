@@ -63,5 +63,13 @@ class User(Base):
         "Booking", back_populates="user", cascade="all, delete-orphan"
     )
 
-    def __repr__(self) -> str:  
+    # Many-to-many with Role via user_roles (RBAC).
+    roles: Mapped[List["Role"]] = relationship(
+        "Role",
+        secondary="user_roles",
+        back_populates="users",
+        cascade="all, delete",
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<User(id={self.id}, email={self.email}, role={self.role.value})>"
