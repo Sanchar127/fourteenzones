@@ -105,6 +105,10 @@ export default function AdminDashboardPage() {
               <p className="text-2xl font-bold text-green-600">{activeServices}</p>
             </div>
             <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <p className="text-gray-500 text-sm">Total Bookings</p>
+              <p className="text-2xl font-bold text-blue-600">{bookings.length}</p>
+            </div>
+            <div className="bg-white border border-gray-200 rounded-lg p-6">
               <p className="text-gray-500 text-sm">Pending Bookings</p>
               <p className="text-2xl font-bold text-yellow-600">{pendingBookings}</p>
             </div>
