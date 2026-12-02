@@ -5,9 +5,11 @@ Provides:
 - get_current_user: retrieves the authenticated user from a JWT
 - require_admin: ensures the current user is an ADMIN
 - require_customer: ensures the current user is a CUSTOMER
+- require_permission: ensures the current user has a specific permission
+- get_user_permissions: retrieves all permissions for the current user
 """
 
-from typing import Annotated
+from typing import Annotated, Callable, List
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -16,7 +18,9 @@ from sqlalchemy.orm import Session
 
 from app.db.database import SessionLocal, get_db as _get_db
 from app.db.database import Session as DBSession
+from app.models.permission import Permission
 from app.models.user import User, UserRole
+from app.services.rbac_service import RBACService
 
 # OAuth2 scheme that expects a Bearer token in the Authorization header.
 # tokenUrl points to the login endpoint for Swagger UI.
@@ -94,3 +98,60 @@ def require_customer(current_user: Annotated[User, Depends(get_current_user)]) -
             detail="Customer access required",
         )
     return current_user
+
+
+def require_permission(permission_name: str) -> Callable:
+    """Authorization dependency factory: requires the current user to have
+    a specific permission.
+
+    Usage:
+        @router.get("/services/", dependencies=[Depends(require_permission("services:read"))])
+
+    Raises 403 if the user does not have the required permission.
+    """
+
+    def permission_checker(
+        current_user: Annotated[User, Depends(get_current_user)],
+        db: Annotated[DBSession, Depends(get_db)],
+    ) -> User:
+        if not RBACService.user_has_permission(
+            db, current_user.id, permission_name
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Permission '{permission_name}' required",
+            )
+        return current_user
+
+    return permission_checker
+
+
+def require_any_permission(permission_names: List[str]) -> Callable:
+    """Authorization dependency factory: requires the current user to have
+    at least one of the specified permissions.
+
+    Raises 403 if the user has none of the required permissions.
+    """
+
+    def permission_checker(
+        current_user: Annotated[User, Depends(get_current_user)],
+        db: Annotated[DBSession, Depends(get_db)],
+    ) -> User:
+        user_permissions = RBACService.get_user_permissions(db, current_user.id)
+        user_perm_names = {p.name for p in user_permissions}
+        if not any(p in user_perm_names for p in permission_names):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"One of permissions {permission_names} required",
+            )
+        return current_user
+
+    return permission_checker
+
+
+def get_user_permissions(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[DBSession, Depends(get_db)],
+) -> List[Permission]:
+    """Retrieve all permissions for the current user."""
+    return RBACService.get_user_permissions(db, current_user.id)

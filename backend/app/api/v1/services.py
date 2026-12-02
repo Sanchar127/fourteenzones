@@ -5,20 +5,25 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db, get_current_user, require_admin
+from app.core.dependencies import get_db, require_admin, require_permission
 from app.models.service import Service
 from app.schemas.service import ServiceCreate, ServiceResponse, ServiceUpdate, ServiceListResponse
 
 router = APIRouter()
 
 
-@router.post("/", response_model=ServiceResponse, status_code=status.HTTP_201_CREATED, tags=["services"])
+@router.post(
+    "/",
+    response_model=ServiceResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["services"],
+    dependencies=[Depends(require_permission("services:create"))],
+)
 def create_service(
     service_in: ServiceCreate,
     db: Session = Depends(get_db),
-    admin_user = Depends(require_admin),
 ):
-    """Create a new service (admin only)."""
+    """Create a new service (requires services:create permission)."""
     service = Service(
         name=service_in.name,
         description=service_in.description,
@@ -31,7 +36,12 @@ def create_service(
     return service
 
 
-@router.get("/", response_model=ServiceListResponse, tags=["services"])
+@router.get(
+    "/",
+    response_model=ServiceListResponse,
+    tags=["services"],
+    dependencies=[Depends(require_permission("services:read"))],
+)
 def list_services(
     db: Session = Depends(get_db),
     page: int = Query(1, ge=1),
@@ -39,7 +49,7 @@ def list_services(
     active_only: bool = Query(True),
     search: Optional[str] = Query(None),
 ):
-    """List services with pagination, filtering, and search."""
+    """List services with pagination, filtering, and search (requires services:read permission)."""
     query = db.query(Service)
 
     if active_only:
@@ -61,23 +71,32 @@ def list_services(
     )
 
 
-@router.get("/{service_id}", response_model=ServiceResponse, tags=["services"])
+@router.get(
+    "/{service_id}",
+    response_model=ServiceResponse,
+    tags=["services"],
+    dependencies=[Depends(require_permission("services:read"))],
+)
 def get_service(service_id: str, db: Session = Depends(get_db)):
-    """Get service details by ID."""
+    """Get service details by ID (requires services:read permission)."""
     service = db.query(Service).filter(Service.id == service_id).first()
     if not service:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
     return service
 
 
-@router.put("/{service_id}", response_model=ServiceResponse, tags=["services"])
+@router.put(
+    "/{service_id}",
+    response_model=ServiceResponse,
+    tags=["services"],
+    dependencies=[Depends(require_permission("services:update"))],
+)
 def update_service(
     service_id: str,
     service_in: ServiceUpdate,
     db: Session = Depends(get_db),
-    admin_user = Depends(require_admin),
 ):
-    """Update a service (admin only)."""
+    """Update a service (requires services:update permission)."""
     service = db.query(Service).filter(Service.id == service_id).first()
     if not service:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
@@ -91,13 +110,17 @@ def update_service(
     return service
 
 
-@router.delete("/{service_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["services"])
+@router.delete(
+    "/{service_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["services"],
+    dependencies=[Depends(require_permission("services:delete"))],
+)
 def deactivate_service(
     service_id: str,
     db: Session = Depends(get_db),
-    admin_user = Depends(require_admin),
 ):
-    """Deactivate a service (admin only). Uses soft deactivation."""
+    """Deactivate a service (requires services:delete permission). Uses soft deactivation."""
     service = db.query(Service).filter(Service.id == service_id).first()
     if not service:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")

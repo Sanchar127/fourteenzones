@@ -1,19 +1,25 @@
 """Booking management API endpoints."""
 
-from typing import Optional
+from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db, get_current_user, require_customer
+from app.core.dependencies import get_db, get_current_user, require_customer, require_permission
 from app.models.booking import Booking, BookingStatus
 from app.models.service import Service
-from app.schemas.booking import BookingCreate, BookingResponse, BookingListResponse
+from app.schemas.booking import BookingCreate, BookingResponse, BookingUpdate, BookingListResponse
 
 router = APIRouter()
 
 
-@router.post("/", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["bookings"],
+    dependencies=[Depends(require_permission("bookings:create"))],
+)
 def create_booking(
     booking_in: BookingCreate,
     db: Session = Depends(get_db),
@@ -23,6 +29,7 @@ def create_booking(
 
     The total_price is copied from the service price at booking time.
     user_id is derived from the authenticated user, not the client.
+    Requires bookings:create permission and CUSTOMER role.
     """
     service = (
         db.query(Service)
@@ -66,7 +73,12 @@ def create_booking(
     return booking
 
 
-@router.get("/", response_model=BookingListResponse)
+@router.get(
+    "/",
+    response_model=BookingListResponse,
+    tags=["bookings"],
+    dependencies=[Depends(require_permission("bookings:read"))],
+)
 def list_bookings(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user),
@@ -74,7 +86,9 @@ def list_bookings(
     page_size: int = Query(10, ge=1, le=100),
     status: Optional[str] = Query(None),
 ):
-    """List bookings. Customers see their own; admins see all."""
+    """List bookings. Customers see their own; admins see all.
+    Requires bookings:read permission.
+    """
     query = db.query(Booking)
 
     # Customers can only see their own bookings
@@ -97,13 +111,20 @@ def list_bookings(
     )
 
 
-@router.get("/{booking_id}", response_model=BookingResponse)
+@router.get(
+    "/{booking_id}",
+    response_model=BookingResponse,
+    tags=["bookings"],
+    dependencies=[Depends(require_permission("bookings:read"))],
+)
 def get_booking(
     booking_id: str,
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user),
 ):
-    """Get booking details. Customers only access their own; admins access all."""
+    """Get booking details. Customers only access their own; admins access all.
+    Requires bookings:read permission.
+    """
     booking = db.query(Booking).filter(Booking.id == booking_id).first()
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
@@ -114,13 +135,20 @@ def get_booking(
     return booking
 
 
-@router.put("/{booking_id}/cancel", response_model=BookingResponse)
+@router.put(
+    "/{booking_id}/cancel",
+    response_model=BookingResponse,
+    tags=["bookings"],
+    dependencies=[Depends(require_permission("bookings:update"))],
+)
 def cancel_booking(
     booking_id: str,
     db: Session = Depends(get_db),
     current_user = Depends(require_customer),
 ):
-    """Cancel an eligible booking (PENDING or CONFIRMED only)."""
+    """Cancel an eligible booking (PENDING or CONFIRMED only).
+    Requires bookings:update permission and CUSTOMER role.
+    """
     booking = db.query(Booking).filter(Booking.id == booking_id).first()
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")

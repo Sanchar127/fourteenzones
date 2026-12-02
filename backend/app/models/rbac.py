@@ -2,58 +2,53 @@
 
 role_permissions links roles to permissions (many-to-many).
 user_roles links users to roles (many-to-many).
+
+These are simple association tables without extra columns, so they are
+defined as SQLAlchemy Table objects rather than mapped classes.
 """
 
 import uuid
 
-from sqlalchemy import ForeignKey, PrimaryKeyConstraint
+from sqlalchemy import Column, ForeignKey, PrimaryKeyConstraint, Table
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
 
-class RolePermission(Base):
-    """Association table linking roles to permissions."""
-
-    __tablename__ = "role_permissions"
-
-    role_id: Mapped[uuid.UUID] = mapped_column(
+# Association table linking roles to permissions (many-to-many).
+role_permissions = Table(
+    "role_permissions",
+    Base.metadata,
+    Column(
+        "role_id",
         UUID(as_uuid=True),
         ForeignKey("roles.id", ondelete="CASCADE"),
         nullable=False,
-        comment="Foreign key to roles.id.",
-    )
-    permission_id: Mapped[uuid.UUID] = mapped_column(
+    ),
+    Column(
+        "permission_id",
         UUID(as_uuid=True),
         ForeignKey("permissions.id", ondelete="CASCADE"),
         nullable=False,
-        comment="Foreign key to permissions.id.",
-    )
+    ),
+    PrimaryKeyConstraint("role_id", "permission_id", name="pk_role_permissions"),
+)
 
-    __table_args__ = (
-        PrimaryKeyConstraint("role_id", "permission_id", name="pk_role_permissions"),
-    )
-
-
-class UserRoleLink(Base):
-    """Association table linking users to roles."""
-
-    __tablename__ = "user_roles"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
+# Association table linking users to roles (many-to-many).
+user_roles = Table(
+    "user_roles",
+    Base.metadata,
+    Column(
+        "user_id",
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        comment="Foreign key to users.id.",
-    )
-    role_id: Mapped[uuid.UUID] = mapped_column(
+    ),
+    Column(
+        "role_id",
         UUID(as_uuid=True),
         ForeignKey("roles.id", ondelete="CASCADE"),
         nullable=False,
-        comment="Foreign key to roles.id.",
-    )
-
-    __table_args__ = (
-        PrimaryKeyConstraint("user_id", "role_id", name="pk_user_roles"),
-    )
+    ),
+    PrimaryKeyConstraint("user_id", "role_id", name="pk_user_roles"),
+)
