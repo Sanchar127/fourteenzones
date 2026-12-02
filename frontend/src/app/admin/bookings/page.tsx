@@ -4,7 +4,16 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { StatusBadge } from "@/components/StatusBadge";
 import { LoadingState, EmptyState, ErrorMessage } from "@/components/Feedback";
+import { DataTable } from "@/components/DataTable";
 import type { Booking } from "@/types";
+
+const statusTransitions: Record<string, string[]> = {
+  PENDING: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS: ["COMPLETED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
 
 export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -29,7 +38,7 @@ export default function AdminBookingsPage() {
     fetchBookings();
   }, [filterStatus]);
 
-  const handleStatusChange = async (id: string, newStatus: string) => {
+  async function handleStatusChange(id: string, newStatus: string) {
     try {
       const res = await api.put(`/admin/bookings/${id}/status`, {
         status: newStatus,
@@ -39,27 +48,31 @@ export default function AdminBookingsPage() {
       const message = err instanceof Error ? err.message : "Failed to update status";
       setError(message);
     }
-  };
+  }
 
-  const statusTransitions: Record<string, string[]> = {
-    PENDING: ["CONFIRMED", "CANCELLED"],
-    CONFIRMED: ["IN_PROGRESS", "CANCELLED"],
-    IN_PROGRESS: ["COMPLETED"],
-    COMPLETED: [],
-    CANCELLED: [],
-  };
+  const columns = [
+    { key: "id", label: "Booking ID" },
+    { key: "service", label: "Service" },
+    { key: "date", label: "Date" },
+    { key: "price", label: "Total" },
+    { key: "status", label: "Status" },
+    { key: "actions", label: "Actions" },
+  ];
 
   if (loading) return <LoadingState />;
   if (error) return <ErrorMessage message={error} />;
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Booking Management</h1>
+    <div className="max-w-7xl mx-auto">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Booking Management</h1>
+          <p className="text-gray-500">View and manage all customer bookings</p>
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => setFilterStatus("")}
-            className={`px-3 py-1 text-sm rounded border ${filterStatus === "" ? "bg-blue-100 text-blue-800 border-blue-600" : "border-gray-200 text-gray-600"}`}
+            className={`px-3 py-1 text-sm rounded border transition-colors ${filterStatus === "" ? "bg-blue-100 text-blue-800 border-blue-600" : "border-gray-200 text-gray-600"}`}
           >
             All
           </button>
@@ -67,57 +80,68 @@ export default function AdminBookingsPage() {
             <button
               key={s}
               onClick={() => setFilterStatus(s)}
-              className={`px-3 py-1 text-sm rounded border ${filterStatus === s ? "bg-blue-100 text-blue-800 border-blue-600" : "border-gray-200 text-gray-600"}`}
+              className={`px-3 py-1 text-sm rounded border transition-colors ${filterStatus === s ? "bg-blue-100 text-blue-800 border-blue-600" : "border-gray-200 text-gray-600"}`}
             >
               {s}
             </button>
           ))}
         </div>
       </div>
+
+      {error && <ErrorMessage message={error} />}
+
       {bookings.length === 0 ? (
         <EmptyState message="No bookings found." />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Booking ID</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Service</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Date</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Total</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Status</th>
-                <th className="pb-3 text-left text-sm font-medium text-gray-600">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bookings.map((b) => (
-                <tr key={b.id} className="border-b border-gray-100 last:border-0">
-                  <td className="py-4 text-gray-900">#{b.id.slice(0, 8)}</td>
-                  <td className="py-4 text-gray-700">#{b.service_id.slice(0, 8)}</td>
-                  <td className="py-4 text-gray-700 text-sm">
-                    {new Date(b.booking_date).toLocaleString()}
-                  </td>
-                  <td className="py-4">${b.total_price}</td>
-                  <td className="py-4">
-                    <StatusBadge status={b.status as "PENDING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED"} />
-                  </td>
-                  <td className="py-4">
+        <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+          <DataTable
+            columns={columns}
+            data={bookings}
+            renderCell={(item, key) => {
+              switch (key) {
+                case "id":
+                  return <span className="text-gray-900 font-medium">#{item.id.slice(0, 8)}</span>;
+                case "service":
+                  return <span className="text-gray-700">#{item.service_id.slice(0, 8)}</span>;
+                case "date":
+                  return (
+                    <span className="text-gray-700 text-sm">
+                      {new Date(item.booking_date).toLocaleString()}
+                    </span>
+                  );
+                case "price":
+                  return <span className="text-gray-900">${item.total_price}</span>;
+                case "status":
+                  return (
+                    <StatusBadge
+                      status={item.status as
+                        | "PENDING"
+                        | "CONFIRMED"
+                        | "IN_PROGRESS"
+                        | "COMPLETED"
+                        | "CANCELLED"}
+                    />
+                  );
+                case "actions":
+                  return (
                     <select
-                      className="border rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      value={b.status}
-                      onChange={(e) => handleStatusChange(b.id, e.target.value)}
+                      className="border rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      value={item.status}
+                      onChange={(e) => handleStatusChange(item.id, e.target.value)}
                     >
-                      {statusTransitions[b.status].map((s) => (
+                      {statusTransitions[item.status].map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
                       ))}
                     </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  );
+                default:
+                  return null;
+              }
+            }}
+            emptyMessage="No bookings found."
+          />
         </div>
       )}
     </div>
