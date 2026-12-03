@@ -40,6 +40,18 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         is_active=True,
     )
     db.add(user)
+    db.flush()  # Get the user ID without committing yet
+
+    # Assign the CUSTOMER role to the user via user_roles association table
+    customer_role = db.query(Role).filter(Role.name == "CUSTOMER").first()
+    if customer_role:
+        db.execute(
+            insert(user_roles).values(
+                user_id=user.id,
+                role_id=customer_role.id,
+            )
+        )
+
     db.commit()
     db.refresh(user)
     return user
