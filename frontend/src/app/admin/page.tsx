@@ -58,23 +58,26 @@ export default function AdminDashboardPage() {
   return (
     <div className="flex flex-col lg:flex-row h-screen">
       {/* Admin Sidebar - Proper Navigation */}
-      <aside className="hidden lg:flex flex-col w-72 bg-gray-900 shrink-0 z-10">
+      <aside className="hidden lg:flex flex-col w-72 bg-white border-r border-gray-200 shrink-0 z-10">
         <div className="flex items-center gap-2 p-6">
           <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-bold">
             SB
           </div>
-          <span className="font-bold text-xl tracking-tight text-white">ServiceBooking</span>
+          <span className="font-bold text-xl tracking-tight">ServiceBooking</span>
         </div>
 
         <nav className="flex-1 space-y-1 p-4">
+          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4 mb-6">
+            Navigation
+          </h3>
           {ADMIN_SIDEBAR_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                 isActive(item.href)
-                  ? "bg-blue-600/20 text-blue-400 border border-blue-500/30 shadow-sm"
-                  : "text-gray-300 hover:bg-gray-800 hover:text-white"
+                  ? "bg-blue-50 text-blue-600 border border-blue-200 shadow-sm"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-blue-600"
               }`}
             >
               <span className="w-6 text-center">{item.icon}</span>
@@ -83,7 +86,7 @@ export default function AdminDashboardPage() {
           ))}
         </nav>
 
-        <div className="border-t border-gray-800 p-4 mt-auto">
+        <div className="border-t border-gray-200 p-4 mt-auto">
           <p className="text-xs text-gray-400">Admin Panel</p>
         </div>
       </aside>

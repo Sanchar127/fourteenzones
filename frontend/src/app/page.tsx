@@ -9,13 +9,36 @@ import type { Service } from "@/types";
 import type { Booking } from "@/types";
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [checkingSetup, setCheckingSetup] = useState(true);
+
+  // Check if setup is needed (no users in database)
+  useEffect(() => {
+    if (isLoading) return; // Wait for auth to load first
+
+    async function checkSetup() {
+      try {
+        const res = await api.get("/auth/setup-status");
+        if (res.data.setup_needed) {
+          router.replace("/setup");
+          return;
+        }
+      } catch {
+        // If setup check fails, assume setup is needed
+        router.replace("/setup");
+        return;
+      }
+    }
+    fetchData();
+  }, [isLoading]);
 
   useEffect(() => {
     async function fetchData() {
+      if (checkingSetup) return;
       try {
         const [svcRes, bookingRes] = await Promise.all([
           api.get<{ items: Service[] }>("/services/", { params: { active_only: true } }),
@@ -24,13 +47,13 @@ export default function DashboardPage() {
         setServices(svcRes.data.items);
         setBookings(bookingRes.data.items);
       } finally {
-        setLoading(false);
+        setDataLoading(false);
       }
     }
     fetchData();
-  }, []);
+  }, [checkingSetup]);
 
-  if (loading) return <LoadingState />;
+  if (checkingSetup || isLoading || dataLoading) return <LoadingState />;
 
   const isAdmin = user?.role === "ADMIN";
 
@@ -59,7 +82,6 @@ export default function DashboardPage() {
   }
 
   // Customer dashboard
-  if (loading) return <LoadingState />;
   if (bookings.length === 0 && services.length === 0) {
     return (
       <div>
