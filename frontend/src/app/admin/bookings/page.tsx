@@ -69,22 +69,20 @@ export default function AdminBookingsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Booking Management</h1>
           <p className="text-gray-500">View and manage all customer bookings</p>
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setFilterStatus("")}
-            className={`px-3 py-1 text-sm rounded border transition-colors ${filterStatus === "" ? "bg-blue-100 text-blue-800 border-blue-600" : "border-gray-200 text-gray-600"}`}
+        <div className="flex items-end gap-4">
+          <label className="text-sm font-medium text-gray-700">Filter by Status:</label>
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="border rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
           >
-            All
-          </button>
-          {["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].map((s) => (
-            <button
-              key={s}
-              onClick={() => setFilterStatus(s)}
-              className={`px-3 py-1 text-sm rounded border transition-colors ${filterStatus === s ? "bg-blue-100 text-blue-800 border-blue-600" : "border-gray-200 text-gray-600"}`}
-            >
-              {s}
-            </button>
-          ))}
+            <option value="">All</option>
+            <option value="PENDING">PENDING</option>
+            <option value="CONFIRMED">CONFIRMED</option>
+            <option value="IN_PROGRESS">IN_PROGRESS</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
         </div>
       </div>
 
