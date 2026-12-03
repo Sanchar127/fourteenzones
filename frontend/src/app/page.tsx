@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
@@ -13,12 +14,12 @@ export default function DashboardPage() {
   const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [checkingSetup, setCheckingSetup] = useState(true);
 
   // Check if setup is needed (no users in database)
   useEffect(() => {
-    if (isLoading) return; // Wait for auth to load first
+    if (isLoading) return;
 
     async function checkSetup() {
       try {
@@ -28,17 +29,17 @@ export default function DashboardPage() {
           return;
         }
       } catch {
-        // If setup check fails, assume setup is needed
-        router.replace("/setup");
+        setCheckingSetup(false);
         return;
       }
+      setCheckingSetup(false);
     }
-    fetchData();
+    checkSetup();
   }, [isLoading]);
 
   useEffect(() => {
+    if (checkingSetup) return;
     async function fetchData() {
-      if (checkingSetup) return;
       try {
         const [svcRes, bookingRes] = await Promise.all([
           api.get<{ items: Service[] }>("/services/", { params: { active_only: true } }),
@@ -47,13 +48,13 @@ export default function DashboardPage() {
         setServices(svcRes.data.items);
         setBookings(bookingRes.data.items);
       } finally {
-        setDataLoading(false);
+        setLoading(false);
       }
     }
     fetchData();
   }, [checkingSetup]);
 
-  if (checkingSetup || isLoading || dataLoading) return <LoadingState />;
+  if (checkingSetup || isLoading || loading) return <LoadingState />;
 
   const isAdmin = user?.role === "ADMIN";
 
