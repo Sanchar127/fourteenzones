@@ -135,7 +135,6 @@ def setup_first_user(user_in: FirstUserCreate, db: Session = Depends(get_db)):
 
     permission_objs = {}
     for perm_name, perm_desc in default_permissions:
-        perm = db.query(Role.__table__.columns.name).first()  # placeholder, replaced below
         perm = (
             db.query(Permission)
             .filter(Permission.name == perm_name)
