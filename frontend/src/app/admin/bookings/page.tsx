@@ -127,7 +127,7 @@ export default function AdminBookingsPage() {
                       value={item.status}
                       onChange={(e) => handleStatusChange(item.id, e.target.value)}
                     >
-                      {statusTransitions[item.status].map((s) => (
+                      {["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
