@@ -51,7 +51,7 @@ class RateLimiter:
             self._buckets[key] = TokenBucket(rate, capacity)
         return self._buckets[key]
 
-    def is_allowed(self, key: str, rate: float = 10.0, capacity: int = 20) -> bool:
+    def is_allowed(self, key: str, rate: float = 100.0, capacity: int = 200) -> bool:
         """Check if request is allowed based on rate limit."""
         bucket = self._get_bucket(key, rate, capacity)
         return bucket.consume(1)
@@ -72,9 +72,9 @@ def get_rate_limit_key(request) -> str:
 
 # Default rate limits per endpoint type
 RATE_LIMITS = {
-    "auth": {"rate": 5.0, "capacity": 10},      # 5 req/s, burst 10
-    "booking": {"rate": 10.0, "capacity": 20},  # 10 req/s, burst 20
-    "service": {"rate": 10.0, "capacity": 20},  # 10 req/s, burst 20
-    "admin": {"rate": 20.0, "capacity": 40},    # 20 req/s, burst 40
-    "default": {"rate": 5.0, "capacity": 10},   # 5 req/s, burst 10
+    "auth": {"rate": 50.0, "capacity": 100},      # 50 req/s, burst 100
+    "booking": {"rate": 50.0, "capacity": 100},   # 50 req/s, burst 100
+    "service": {"rate": 50.0, "capacity": 100},   # 50 req/s, burst 100
+    "admin": {"rate": 100.0, "capacity": 200},    # 100 req/s, burst 200
+    "default": {"rate": 50.0, "capacity": 100},   # 50 req/s, burst 100
 }
