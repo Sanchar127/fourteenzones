@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.logging import setup_logging, logger
+from app.core.rate_limit_middleware import RateLimitMiddleware
 
 # Configure logging on startup
 setup_logging()
@@ -31,6 +32,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Rate limiting middleware
+    app.add_middleware(RateLimitMiddleware)
 
     # Include API routes
     app.include_router(api_router, prefix="/api/v1")
