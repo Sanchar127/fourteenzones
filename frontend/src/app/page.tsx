@@ -54,22 +54,6 @@ export default function DashboardPage() {
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="bg-white border border-gray-200 rounded-lg p-6">
-            <h3 className="font-semibold text-gray-900 mb-4">Quick Actions</h3>
-            <div className="space-y-2">
-              <Link href="/admin/services" className="block px-4 py-3 border border-gray-200 rounded hover:bg-gray-50">
-                Manage Services
-              </Link>
-              <Link href="/admin/bookings" className="block px-4 py-3 border border-gray-200 rounded hover:bg-gray-50">
-                Manage Bookings
-              </Link>
-              <Link href="/admin/users" className="block px-4 py-3 border border-gray-200 rounded hover:bg-gray-50">
-                Manage Users
-              </Link>
-            </div>
-          </div>
-        </div>
       </div>
     );
   }
