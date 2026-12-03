@@ -1,5 +1,7 @@
 """Rate limiting middleware for FastAPI."""
 
+import os
+
 from fastapi import Request, Response, HTTPException, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
@@ -11,6 +13,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     """Middleware for rate limiting API requests."""
 
     async def dispatch(self, request: Request, call_next):
+        # Skip rate limiting during tests
+        if os.environ.get("TESTING") == "true":
+            return await call_next(request)
+
         # Skip rate limiting for docs and openapi
         if request.url.path in ["/docs", "/redoc", "/openapi.json", "/health"]:
             return await call_next(request)
